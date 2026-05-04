@@ -1,6 +1,7 @@
 import { useState } from "react";
 import api from "../axios";
 import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 
 export default function Register(){
 
@@ -26,14 +27,17 @@ export default function Register(){
                 email,
                 password
             });
-            setMessage(response.data.message);
+            //setMessage(response.data.message);
+            toast.success(response.data.message);
             navigate('/login');
 
         } catch (error) {
             if(error.response && error.response.data.message){
-                setMessage(error.response.data.message);
+                //setMessage(error.response.data.message);
+                toast.error(error.response.data.message);
             }else{
-                setMessage("Something went wrong");
+                //setMessage("Something went wrong");
+                toast.error("Something went wrong");
             }
         } finally{
             setLoading(false);
@@ -75,9 +79,9 @@ export default function Register(){
                     {loading ? "Creating..." : "Create Account"}
                 </button>
                 
-                {message && (
+                {/*message && (
                     <p> {message}</p>
-                )}
+                )*/}
 
                 <p className="text-center mt-4">Already have an account? <a href="/login" className="text-blue-500 underline">Log In</a></p>
             </form>

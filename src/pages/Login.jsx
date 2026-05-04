@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../axios";
+import { toast } from "react-toastify";
+import { useAuth } from "../context/AuthContext";
 
 export default function Login(){
     const [email, setEmail] = useState("");
@@ -8,6 +10,7 @@ export default function Login(){
     const [message, setMessage] = useState("");
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
+    const {login} = useAuth();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -22,16 +25,21 @@ export default function Login(){
             });
 
             const token = response.data.token;
-            localStorage.setItem("token",token);
-
-            setMessage(response.data.message);
+            //localStorage.setItem("token",token);
+            const user = response.data.user;
+            //localStorage.setItem("user",JSON.stringify(user));
+            login(token, user);
+            //setMessage(response.data.message);
+            toast.success(response.data.message);
             navigate('/dashboard');
 
         } catch (error) {
             if(error.response && error.response.data.message){
-                setMessage(error.response.data.message);
+                //setMessage(error.response.data.message);
+                toast.error(error.response.data.message);
             }else{
-                setMessage("Something went wrong");
+                //setMessage("Something went wrong");
+                toast.error("Something went wrong");
             }
         } finally{
             setLoading(false);
@@ -70,9 +78,9 @@ export default function Login(){
                 <button type="submit" className="w-full mb-3 bg-indigo-500 hover:bg-indigo-600/90 transition py-2.5 rounded text-white font-medium">
                 {loading ? "Submitting..." : "Log In" }</button>
                 
-                {message && (
+                {/* message && (
                     <p> {message}</p>
-                )}
+                ) */}
                 
                 <p className="text-center mt-4">Don't have an account? <a href="/register" className="text-blue-500 underline">Signup</a></p>
             </form>

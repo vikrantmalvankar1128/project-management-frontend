@@ -2,9 +2,12 @@ import DashboardLayout from "../components/DashboardLayout";
 import { useEffect, useState } from "react";
 import api from "../axios";
 import { useNavigate, useParams } from "react-router-dom";
+import { toast } from "react-toastify";
+import { useAuth } from "../context/AuthContext";
 
 export default function EditTask() {
 
+    const [token] = useAuth();
     const {id} = useParams();
     const [ projects, setProjects] = useState([]);
     const [ projectId, setProjectId] = useState("");
@@ -19,7 +22,7 @@ export default function EditTask() {
     useEffect(() => {
         const fetchTaskAndProjects = async () => {
             try {
-                const token = localStorage.getItem("token");
+                //const token = localStorage.getItem("token");
 
                 // Fetch All Projects
                 const projectResponse = await api.get('/projects', {
@@ -56,7 +59,7 @@ export default function EditTask() {
         setLoading(true);
 
         try {
-            const token = localStorage.getItem("token");
+            //const token = localStorage.getItem("token");
             await api.put(`/tasks/${id}`, {
                     project_id: projectId,
                     title: title,
@@ -69,12 +72,12 @@ export default function EditTask() {
                     }
             });
 
-            alert("Task edited successfully");
+            toast.success("Task edited successfully");
             navigate('/tasks');
             
         } catch (error) {
             console.log("Error updating task:", error);
-            alert("Failed to update task");
+            toast.error("Failed to update task");
         }finally{
             setLoading(false);
         }

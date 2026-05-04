@@ -12,6 +12,7 @@ import EditProject from "./pages/EditProject";
 import EditTask from "./pages/EditTask";
 import Tasks from "./pages/Tasks";
 import ProjectDetails from "./pages/ProjectDetails";
+import { ToastContainer } from "react-toastify";
 
 function Layout(){
   const location = useLocation();
@@ -93,8 +94,9 @@ function Layout(){
               <ProjectDetails />
             </ProtectedRoute> 
           } />
-
         </Routes>
+        
+      <ToastContainer position="top-right" theme="colored" autoClose={4000} hideProgressBar />
     </>
   )
 }

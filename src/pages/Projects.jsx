@@ -2,16 +2,19 @@ import React, { useEffect, useState} from "react";
 import api from "../axios";
 import DashboardLayout from "../components/DashboardLayout";
 import { Link } from "react-router-dom";
+import { toast } from "react-toastify";
+import { useAuth } from "../context/AuthContext";
 
 export default function Projects() {
 
+    const {token} = useAuth();
     const [projects, setProjects] = useState([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         const fetchProjects = async () => {
             try {
-                const token = localStorage.getItem("token");
+                //const token = localStorage.getItem("token");
                 const response = await api.get('/projects', {
                     headers : {
                         Authorization : `Bearer ${token}`
@@ -34,7 +37,7 @@ export default function Projects() {
         if(!confirmDelete) return;
 
         try {
-            const token = localStorage.getItem("token");
+            //const token = localStorage.getItem("token");
             await api.delete(`/projects/${id}`, {
                 headers:{
                     Authorization : `Bearer ${token}`,
@@ -44,11 +47,11 @@ export default function Projects() {
             // Remove the deleted project from UI 
             setProjects(projects.filter((project) => project.id !== id));
 
-            alert('Project delete successfully');
+            toast.success("Project delete successfully");
 
         } catch (error) {
             console.error("Error deleting project:", error);
-            alert("Something went wrong!!");
+            toast.error("Something went wrong!!");
         }
 
     }

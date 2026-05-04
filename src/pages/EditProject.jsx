@@ -2,9 +2,12 @@ import DashboardLayout from "../components/DashboardLayout";
 import { useEffect, useState } from "react";
 import api from "../axios";
 import { useNavigate, useParams } from "react-router-dom";
+import { toast } from "react-toastify";
+import { useAuth } from "../context/AuthContext";
 
 export default function EditProject() {
 
+    const [token] = useAuth();
     const {id} = useParams();
     const [ title, setTitle] = useState("");
     const [ description, setDescription] = useState("");
@@ -16,7 +19,7 @@ export default function EditProject() {
     useEffect(() => {
         const fetchProject = async () => {
             try {
-                const token = localStorage.getItem("token");
+                //const token = localStorage.getItem("token");
                 const response = await api.get(`/projects/${id}`, {
                     headers : {
                         Authorization : `Bearer ${token}`,
@@ -41,7 +44,7 @@ export default function EditProject() {
         setLoading(true);
 
         try {
-            const token = localStorage.getItem("token");
+            //const token = localStorage.getItem("token");
             await api.put(`/projects/${id}`, {
                     name: title,
                     description: description,
@@ -52,12 +55,12 @@ export default function EditProject() {
                     }
             });
 
-            alert("Project edited successfully");
+            toast.success("Project edited successfully");
             navigate('/projects');
             
         } catch (error) {
             console.log("Error updating project:", error);
-            alert("Failed to update project");
+            toast.error("Failed to update project");
         }finally{
             setLoading(false);
         }

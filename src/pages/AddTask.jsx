@@ -2,9 +2,13 @@ import DashboardLayout from "../components/DashboardLayout";
 import { useEffect, useState } from "react";
 import api from "../axios";
 import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
+import { useAuth } from "../context/AuthContext";
 
 export default function AddTask() {
 
+    
+    const [token] = useAuth();
     const [ projects, setProjects] = useState([]);
     const [ projectId, setProjectId] = useState("");
     const [ title, setTitle] = useState("");
@@ -17,7 +21,7 @@ export default function AddTask() {
     useEffect(() => {
         const fetchProjects = async () => {
             try {
-                const token = localStorage.getItem("token");
+                //const token = localStorage.getItem("token");
                 const response = await api.get('/projects', {
                     headers : {
                         Authorization : `Bearer ${token}`
@@ -38,7 +42,7 @@ export default function AddTask() {
         setLoading(true);
 
         try {
-            const token = localStorage.getItem("token");
+            //const token = localStorage.getItem("token");
             await api.post('/tasks', {
                     project_id: projectId,
                     title: title,
@@ -50,12 +54,12 @@ export default function AddTask() {
                     }
             });
 
-            alert("Task added successfully");
+            toast.success("Task added successfully");
             navigate('/tasks');
             
         } catch (error) {
             console.log("Error adding task:", error);
-            alert("Failed to add task");
+            toast.error("Failed to add task");
         }finally{
             setLoading(false);
         }

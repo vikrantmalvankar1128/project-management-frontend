@@ -2,9 +2,12 @@ import DashboardLayout from "../components/DashboardLayout";
 import { useState } from "react";
 import api from "../axios";
 import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
+import { useAuth } from "../context/AuthContext";
 
 export default function AddProject() {
 
+    const [token, user] = useAuth();
     const [ title, setTitle] = useState("");
     const [ description, setDescription] = useState("");
     const [ dueDate, setDueDate] = useState("");
@@ -16,7 +19,7 @@ export default function AddProject() {
         setLoading(true);
 
         try {
-            const token = localStorage.getItem("token");
+            //const token = localStorage.getItem("token");
             await api.post('/projects', {
                     name: title,
                     description: description,
@@ -27,12 +30,12 @@ export default function AddProject() {
                     }
             });
 
-            alert("Project added successfully");
+            toast.success("Project added successfully");
             navigate('/projects');
             
         } catch (error) {
             console.log("Error adding project:", error);
-            alert("Failed to add project");
+            toast.error("Failed to add project");
         }finally{
             setLoading(false);
         }

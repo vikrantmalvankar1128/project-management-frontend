@@ -6,9 +6,10 @@ import { GoProject } from "react-icons/go";
 import api from "../axios";
 import { useAuth } from "../context/AuthContext";
 
+
 export default function Dashboard() {
 
-  const {token, user} = useAuth();
+  const { token, user } = useAuth();
   const [stats, setStats] = useState({
     projects_count: 0,
     tasks_count: 0

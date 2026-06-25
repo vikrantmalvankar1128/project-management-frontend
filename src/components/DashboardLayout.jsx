@@ -11,7 +11,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 
 export default function DashboardLayout({ children }) {
-  const [token, user, logout] = useAuth();
+  const { token, user, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [userName, setUserName] = useState("");
@@ -22,8 +22,9 @@ export default function DashboardLayout({ children }) {
 
     //const user = localStorage.getItem("user");
     if(user){
-      const userData = JSON.parse(user);
-      setUserName(userData.name);
+      console.log(user);
+      //const userData = JSON.parse(user);
+      setUserName(user.name);
     }
 
     // Collapse sidebar by default on smaller screens

@@ -7,7 +7,7 @@ import { useAuth } from "../context/AuthContext";
 
 export default function EditTask() {
 
-    const [token] = useAuth();
+    const { token } = useAuth();
     const {id} = useParams();
     const [ projects, setProjects] = useState([]);
     const [ projectId, setProjectId] = useState("");

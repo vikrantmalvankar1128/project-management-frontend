@@ -4,6 +4,8 @@ import api from "../axios";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { useAuth } from "../context/AuthContext";
+import FieldError from "../components/FieldError";
+import { apiErrorMessage, apiFieldErrors, hasErrors, validateTask } from "../validation";
 
 export default function EditTask() {
 
@@ -15,6 +17,16 @@ export default function EditTask() {
     const [ description, setDescription] = useState("");
     const [ dueDate, setDueDate] = useState("");
     const [ status, setStatus] = useState("");
+    const [ priority, setPriority] = useState("medium");
+    const [ issueType, setIssueType] = useState("task");
+    const [ epicId, setEpicId] = useState("");
+    const [ parentId, setParentId] = useState("");
+    const [ milestoneId, setMilestoneId] = useState("");
+    const [ storyPoints, setStoryPoints] = useState("");
+    const [ epics, setEpics] = useState([]);
+    const [ parents, setParents] = useState([]);
+    const [ milestones, setMilestones] = useState([]);
+    const [errors, setErrors] = useState({});
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
@@ -41,9 +53,15 @@ export default function EditTask() {
 
                 setTitle(taskResponse.data.title);
                 setDescription(taskResponse.data.description);
-                setDueDate(taskResponse.data.due_date);
+                setDueDate(taskResponse.data.due_date ? String(taskResponse.data.due_date).slice(0, 10) : "");
                 setStatus(taskResponse.data.status)
+                setPriority(taskResponse.data.priority || "medium")
                 setProjectId(taskResponse.data.project_id)
+                setIssueType(taskResponse.data.issue_type || "task")
+                setEpicId(taskResponse.data.epic_id || "")
+                setParentId(taskResponse.data.parent_id || "")
+                setMilestoneId(taskResponse.data.milestone_id || "")
+                setStoryPoints(taskResponse.data.story_points ?? "")
 
             } catch (error) {
                 console.error("Error fetching projects:", error);
@@ -54,18 +72,64 @@ export default function EditTask() {
         fetchTaskAndProjects(); 
     }, [id]);
 
+    useEffect(() => {
+        if (!projectId) {
+            return;
+        }
+
+        const loadRelations = async () => {
+            try {
+                const headers = { Authorization: `Bearer ${token}` };
+                const [epicResponse, parentResponse, milestoneResponse] = await Promise.all([
+                    api.get("/tasks", { headers, params: { project_id: projectId, issue_type: "epic" } }),
+                    api.get("/tasks", { headers, params: { project_id: projectId } }),
+                    api.get(`/projects/${projectId}/milestones`, { headers }),
+                ]);
+                setEpics(epicResponse.data.filter((item) => String(item.id) !== String(id)));
+                setParents(parentResponse.data.filter((item) => item.issue_type !== "subtask" && String(item.id) !== String(id)));
+                setMilestones(milestoneResponse.data);
+            } catch (error) {
+                console.error("Error loading issue relations:", error);
+            }
+        };
+
+        loadRelations();
+    }, [projectId, token, id]);
+
     const handleSubmit = async (e) => {
         e.preventDefault();
+        const nextErrors = validateTask({
+            project_id: projectId,
+            title,
+            description,
+            due_date: dueDate,
+            status,
+            priority,
+            issue_type: issueType,
+            parent_id: parentId,
+            story_points: storyPoints,
+        }, { updating: true });
+        setErrors(nextErrors);
+        if (hasErrors(nextErrors)) {
+            toast.error("Please fix the highlighted fields");
+            return;
+        }
+
         setLoading(true);
 
         try {
-            //const token = localStorage.getItem("token");
             await api.put(`/tasks/${id}`, {
                     project_id: projectId,
                     title: title,
                     description: description,
                     due_date: dueDate,
-                    status: status
+                    status: status,
+                    priority: priority,
+                    issue_type: issueType,
+                    epic_id: issueType === "epic" ? null : epicId || null,
+                    parent_id: issueType === "subtask" ? parentId || null : null,
+                    milestone_id: milestoneId || null,
+                    story_points: storyPoints === "" ? null : Number(storyPoints),
                 }, {
                     headers: {
                         Authorization: `Bearer ${token}` 
@@ -76,8 +140,8 @@ export default function EditTask() {
             navigate('/tasks');
             
         } catch (error) {
-            console.log("Error updating task:", error);
-            toast.error("Failed to update task");
+            setErrors(apiFieldErrors(error));
+            toast.error(apiErrorMessage(error, "Failed to update task"));
         }finally{
             setLoading(false);
         }
@@ -92,7 +156,7 @@ export default function EditTask() {
             Edit Task
           </h2>
 
-          <form className="space-y-4 w-full" onSubmit={handleSubmit}>
+          <form noValidate className="space-y-4 w-full" onSubmit={handleSubmit}>
 
             {/* Project */}
             <div>
@@ -105,9 +169,10 @@ export default function EditTask() {
               >
                 <option value="">---Select Project---</option>
                 {projects.map((project)=>(
-                  <option value={project.id}>{project.name}</option>
+                  <option key={project.id} value={project.id}>{project.name}</option>
                 ))}
               </select>
+              <FieldError message={errors.project_id} />
             </div>
 
             {/* Title */}
@@ -121,8 +186,8 @@ export default function EditTask() {
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Enter project title"
                 className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-200 p-2"
-                required
               />
+              <FieldError message={errors.title} />
             </div>
 
             {/* Description */}
@@ -136,8 +201,8 @@ export default function EditTask() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-200 p-2"
-                required
               ></textarea>
+              <FieldError message={errors.description} />
             </div>
 
             {/* Due Date */}
@@ -150,8 +215,96 @@ export default function EditTask() {
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
                 className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-200 p-2"
-                required
               />
+              <FieldError message={errors.due_date} />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Issue type</label>
+              <select
+                value={issueType}
+                onChange={(e) => setIssueType(e.target.value)}
+                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2"
+              >
+                <option value="epic">Epic</option>
+                <option value="story">User story</option>
+                <option value="bug">Bug</option>
+                <option value="task">Task</option>
+                <option value="subtask">Subtask</option>
+              </select>
+            </div>
+
+            {issueType !== "epic" && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Epic</label>
+                <select
+                  value={epicId || ""}
+                  onChange={(e) => setEpicId(e.target.value)}
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2"
+                >
+                  <option value="">No epic</option>
+                  {epics.map((epic) => (
+                    <option key={epic.id} value={epic.id}>{epic.issue_key} · {epic.title}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {issueType === "subtask" && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Parent</label>
+                <select
+                  value={parentId || ""}
+                  onChange={(e) => setParentId(e.target.value)}
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2"
+                >
+                  <option value="">Select parent</option>
+                  {parents.map((item) => (
+                    <option key={item.id} value={item.id}>{item.issue_key} · {item.title}</option>
+                  ))}
+                </select>
+                <FieldError message={errors.parent_id} />
+              </div>
+            )}
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Milestone</label>
+              <select
+                value={milestoneId || ""}
+                onChange={(e) => setMilestoneId(e.target.value)}
+                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2"
+              >
+                <option value="">No milestone</option>
+                {milestones.map((milestone) => (
+                  <option key={milestone.id} value={milestone.id}>{milestone.name}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Story points</label>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                value={storyPoints}
+                onChange={(e) => setStoryPoints(e.target.value)}
+                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2"
+              />
+              <FieldError message={errors.story_points} />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Priority</label>
+              <select
+                value={priority}
+                onChange={(e) => setPriority(e.target.value)}
+                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2"
+              >
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
             </div>
 
             {/* Status */}
@@ -168,6 +321,7 @@ export default function EditTask() {
                   <option value="in_progress">In Progress</option>
                   <option value="completed">Completed</option>
               </select>
+              <FieldError message={errors.status} />
             </div>
 
             {/* Submit Button */}

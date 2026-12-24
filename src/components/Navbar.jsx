@@ -1,52 +1,58 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
+import { toast } from "react-toastify";
+import api from "../axios";
+import { useAuth } from "../context/AuthContext";
+import { apiErrorMessage } from "../validation";
 
-export default function Navbar(){
+export default function Navbar() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [guestLoading, setGuestLoading] = useState(false);
+  const navigate = useNavigate();
+  const { login } = useAuth();
 
-    const [ isOpen, setIsOpen] = useState(false);
+  const handleGuestLogin = async () => {
+    setGuestLoading(true);
+    try {
+      const response = await api.post("/guest-login");
+      login(response.data.token, response.data.user);
+      toast.success(response.data.message);
+      setIsOpen(false);
+      navigate("/dashboard");
+    } catch (error) {
+      toast.error(apiErrorMessage(error, "Unable to start a guest session"));
+    } finally {
+      setGuestLoading(false);
+    }
+  };
 
-    return (
-        <div className="text-sm text-white w-full">
-      {/* Top Banner */}
-      <div className="text-center font-medium py-2 bg-gradient-to-r from-violet-500 via-[#9938CA] to-[#E0724A]">
-        <p>
-          Exclusive Price Drop! Hurry,{" "}
-          <span className="underline underline-offset-2">Offer Ends Soon!</span>
-        </p>
-      </div>
-
-      {/* Navbar */}
-      <nav className="relative h-[70px] flex items-center justify-between px-6 md:px-16 lg:px-24 xl:px-32 py-4 bg-white text-gray-900 transition-all shadow">
-        {/* Text Logo */}
+  return (
+    <div className="text-sm w-full">
+      <nav className="relative h-[70px] flex items-center justify-between px-6 md:px-16 lg:px-24 xl:px-32 py-4 bg-white text-gray-900 shadow">
         <Link to="/" className="text-2xl font-bold text-violet-600">
           PM-APP
         </Link>
 
-        {/* Desktop Menu */}
-        <ul className="hidden md:flex items-center space-x-8 md:pl-28">
-          <li>
-            <Link to="/" className="hover:text-violet-600">
-              Home
-            </Link>
-          </li>
-          <li>
-            <Link to="#" className="hover:text-violet-600">
-              About
-            </Link>
-          </li>
-          <li>
-            <Link to="#" className="hover:text-violet-600">
-              Portfolio
-            </Link>
-          </li>
-        </ul>
+        <div className="hidden md:flex items-center gap-4">
+          <Link to="/login" className="text-gray-700 hover:text-violet-600">
+            Login
+          </Link>
+          <button
+            type="button"
+            onClick={handleGuestLogin}
+            disabled={guestLoading}
+            className="text-gray-700 hover:text-violet-600"
+          >
+            {guestLoading ? "Starting..." : "Guest login"}
+          </button>
+          <Link
+            to="/register"
+            className="bg-violet-600 text-white px-5 py-2 rounded-full hover:bg-violet-700 transition"
+          >
+            Register
+          </Link>
+        </div>
 
-        {/* Desktop Button */}
-        <button className="md:inline hidden bg-white hover:bg-gray-50 border border-gray-300 ml-20 px-9 py-2 rounded-full active:scale-95 transition-all">
-          Get started
-        </button>
-
-        {/* Mobile Menu Button */}
         <button
           aria-label="menu-btn"
           type="button"
@@ -63,41 +69,28 @@ export default function Navbar(){
           </svg>
         </button>
 
-        {/* Mobile Menu */}
         {isOpen && (
           <div className="mobile-menu absolute top-[70px] left-0 w-full bg-white shadow-sm p-6 md:hidden">
             <ul className="flex flex-col space-y-4 text-lg">
               <li>
-                <a href="#" className="text-sm">
-                  Home
-                </a>
+                <Link to="/login" className="text-sm" onClick={() => setIsOpen(false)}>
+                  Login
+                </Link>
               </li>
               <li>
-                <a href="#" className="text-sm">
-                  Services
-                </a>
+                <button type="button" className="text-sm" onClick={handleGuestLogin} disabled={guestLoading}>
+                  {guestLoading ? "Starting..." : "Guest login"}
+                </button>
               </li>
               <li>
-                <a href="#" className="text-sm">
-                  Portfolio
-                </a>
-              </li>
-              <li>
-                <a href="#" className="text-sm">
-                  Pricing
-                </a>
+                <Link to="/register" className="text-sm" onClick={() => setIsOpen(false)}>
+                  Register
+                </Link>
               </li>
             </ul>
-
-            <button
-              type="button"
-              className="bg-white text-gray-600 border border-gray-300 mt-6 text-sm hover:bg-gray-50 active:scale-95 transition-all w-40 h-11 rounded-full"
-            >
-              Get started
-            </button>
           </div>
         )}
       </nav>
     </div>
-    );
+  );
 }
